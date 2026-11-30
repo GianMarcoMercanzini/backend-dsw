@@ -220,14 +220,33 @@ export const login = async (req: Request, res: Response) => {
 
 
 export const protegida = async (req: Request, res: Response): Promise<void> => {
-  const usuario = req.session?.usuario;
+  const sesion = req.session?.usuario;
 
-  if (!usuario) {
+  if (!sesion) {
     res.status(401).json({ message: 'No autorizado' });
     return; // solo cortar la ejecución
   }
 
-  res.status(200).json({ message: 'Acceso autorizado', data: usuario });
+  try {
+    // Se leen los datos actuales de la base (el token solo trae id, nombreUsuario y rol,
+    // y puede estar desactualizado si el usuario editó su perfil)
+    const usuario = await UsuarioService.findOne(sesion.id);
+
+    if (!usuario) {
+      // El token es válido pero el usuario ya no existe
+      res.status(401).json({ message: 'No autorizado' });
+      return;
+    }
+
+    const { id, nombre, apellido, email, nombreUsuario, pais, rol } = usuario;
+    res.status(200).json({
+      message: 'Acceso autorizado',
+      data: { id, nombre, apellido, email, nombreUsuario, pais, rol }
+    });
+  } catch (error) {
+    console.error('Error en protegida:', error);
+    res.status(500).json({ message: 'Error al verificar la sesión' });
+  }
 };
 
 
