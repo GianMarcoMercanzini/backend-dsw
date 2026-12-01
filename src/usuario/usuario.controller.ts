@@ -379,8 +379,17 @@ export const update = async (req: Request, res: Response) => {
     // Para actualización, pueden venir campos parciales
     const id = parseInt(req.params.id);
     const updateData = req.body.sanitizedInput;
-    
-    const usuario = await UsuarioService.updateUser(id, updateData);
+
+    // Para cambiar la propia contraseña se exige la actual.
+    // Si es editado por un admin no se pide la actual (no la conoce)
+    const esPropioUsuario = req.session?.usuario?.id === id;
+    const contraseniaActual =
+      typeof req.body.contraseniaActual === 'string' ? req.body.contraseniaActual : undefined;
+
+    const usuario = await UsuarioService.updateUser(id, updateData, {
+      exigirContraseniaActual: esPropioUsuario,
+      contraseniaActual,
+    });
     
     res.status(200).json({
       message: 'Perfil actualizado exitosamente',

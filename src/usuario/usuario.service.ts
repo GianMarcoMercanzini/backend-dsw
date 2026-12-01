@@ -62,13 +62,28 @@ export class UsuarioService {
     contrasenia?: string;
     pais?: string;
     rol?: string;
-  }) {
+  }, opciones:{
+    exigirContraseniaActual?: boolean;
+    contraseniaActual?: string;
+  }={}) {
     const em = orm.em;
     
 		// Busca el usuario a modificar
     const usuario = await em.findOne(Usuario, { id });
     if (!usuario) {
       throw new Error('Usuario no encontrado');
+    }
+
+
+    //Exige la contra actual para cambiarla
+    if (updateData.contrasenia && opciones.exigirContraseniaActual){
+      if(!opciones.contraseniaActual){
+        throw new Error('Debés ingresar tu contraseña actual para cambiarla');
+      }
+      const coincide = await bcrypt.compare(opciones.contraseniaActual, usuario.contrasenia);
+      if (!coincide){
+        throw new Error('La contraseña actual es incorrecta');
+      }
     }
 
 		// Verificar si el nuevo email ya existe (excluyendo el usuario actual)
