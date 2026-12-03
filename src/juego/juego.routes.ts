@@ -15,12 +15,14 @@ import { requireAuth, requireAdmin } from "../shared/middleware/auth.middleware.
 
 export const juegoRouter = Router()
 
-// TODAS las rutas requieren ser administrador
-juegoRouter.get("/", requireAuth, requireAdmin, findAll)
-juegoRouter.get("/:id", requireAuth, requireAdmin, findOne)
-juegoRouter.post("/", requireAuth, requireAdmin, sanitizedJuegoInput, add)
-juegoRouter.put("/:id", requireAuth, requireAdmin, sanitizedJuegoInput, update)
-juegoRouter.delete("/:id", requireAuth, requireAdmin, remove)
-juegoRouter.get("/:id/torneos", requireAuth, requireAdmin, obtenerJuegoConTorneos) // Juego con todos sus torneos
-juegoRouter.get("/:juegoId/torneos/activos", requireAuth, requireAdmin, obtenerTorneosActivosPorJuego) // Solo torneos activos
-juegoRouter.get("/:juegoId/torneos/finalizados", requireAuth, requireAdmin, obtenerTorneosFinalizadosPorJuego) // Solo torneos finalizados
+//cualquier usuario autenticado puede consultar juegos y sus torneos.
+juegoRouter.get("/", requireAuth, findAll);
+juegoRouter.get("/:id", requireAuth, findOne);
+juegoRouter.get("/:id/torneos", requireAuth, obtenerJuegoConTorneos);
+juegoRouter.get("/:juegoId/torneos/activos", requireAuth, obtenerTorneosActivosPorJuego);
+juegoRouter.get("/:juegoId/torneos/finalizados", requireAuth, obtenerTorneosFinalizadosPorJuego);
+
+//solamente administradores pueden crear, modificar o eliminar juegos.
+juegoRouter.post("/", requireAuth, requireAdmin, sanitizedJuegoInput, add);
+juegoRouter.put("/:id", requireAuth, requireAdmin, sanitizedJuegoInput, update);
+juegoRouter.delete("/:id", requireAuth, requireAdmin, remove);
