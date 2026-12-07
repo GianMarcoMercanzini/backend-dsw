@@ -1,6 +1,7 @@
 import { orm } from '../shared/db/orm.js';
 import { Usuario } from './usuario.entity.js';
 import { Equipo } from '../equipo/equipo.entity.js';
+import { InscripcionEquipo } from '../inscripcion/inscripcionEquipo.entity.js';
 import { Torneo } from '../torneo/torneo.entity.js'; 
 import bcrypt from 'bcrypt';
 
@@ -173,11 +174,15 @@ export class UsuarioService {
     });
   }
 
-	// Eliminar usuario
+  // Eliminar usuario
   static async deleteUser(id: number) {
-    const em = orm.em;
-    
-    const usuario = await em.findOne(Usuario, { id });
+    const em = orm.em.fork();
+
+    const usuario = await em.findOne(
+      Usuario,
+      { id },
+      { populate: ['equipos'] }
+    );
     if (!usuario) {
       throw new Error('Usuario no encontrado');
     }
@@ -190,9 +195,81 @@ export class UsuarioService {
       }
     }
 
-    await em.removeAndFlush(usuario);
-    
-    return { message: 'Usuario eliminado exitosamente' };
+    // Buscar equipos donde este usuario es capitán
+    const equiposCapitan = await em.find(
+      Equipo,
+      { capitan: usuario },
+      { populate: ['jugadores', 'capitan'] }
+    );
+
+    const reasignaciones: string[] = [];
+    const equiposEliminados: string[] = [];
+
+    for (const equipo of equiposCapitan) {
+      await equipo.jugadores.init();
+
+      // Si el usuario eliminado también figuraba en jugadores, lo quitamos
+      equipo.jugadores.remove(usuario);
+
+      const otrosMiembros = equipo.jugadores
+        .getItems()
+        .filter((j) => j.id !== usuario.id);
+
+      if (otrosMiembros.length > 0) {
+        const siguienteCapitan = otrosMiembros[0];
+        equipo.capitan = siguienteCapitan;
+        equipo.jugadores.remove(siguienteCapitan);
+
+        const nombreNuevoCapitan =
+          siguienteCapitan.nombreUsuario ?? siguienteCapitan.nombre;
+
+        reasignaciones.push(
+          `el capitán del equipo ${equipo.nombre} ahora es ${nombreNuevoCapitan}`
+        );
+      } else {
+        // Es el último miembro del equipo: se elimina el equipo
+        const { InscripcionEquipo } = await import(
+          '../inscripcion/inscripcionEquipo.entity.js'
+        );
+        const inscripciones = await em.count(InscripcionEquipo, { equipo: equipo.id });
+        if (inscripciones > 0) {
+          throw new Error(
+            `No se puede eliminar el usuario porque es el único integrante del equipo "${equipo.nombre}" y el equipo está inscrito en un torneo`
+          );
+        }
+
+        em.remove(equipo);
+        equiposEliminados.push(equipo.nombre);
+      }
+    }
+
+    // También quitarlo de cualquier otro equipo donde sea miembro normal
+    const equiposMiembro = await em.find(
+      Equipo,
+      { jugadores: usuario },
+      { populate: ['jugadores'] }
+    );
+    for (const eq of equiposMiembro) {
+      eq.jugadores.remove(usuario);
+    }
+
+    em.remove(usuario);
+    await em.flush();
+
+    const partes: string[] = [];
+    if (reasignaciones.length > 0) {
+      partes.push(reasignaciones.join(' y '));
+    }
+    if (equiposEliminados.length > 0) {
+      partes.push(`Equipo/s ${equiposEliminados.join(', ')} eliminado con éxito`);
+    }
+
+    const mensaje =
+      partes.length > 0
+        ? `Usuario ${usuario.nombreUsuario} eliminado con éxito. ${partes.join('. ')}`
+        : `Usuario ${usuario.nombreUsuario} eliminado con éxito.`;
+
+    return { message: mensaje };
   }
 
   // Crear administrador (solo uso interno o por otro admin)
@@ -247,7 +324,7 @@ export class UsuarioService {
   }
 
    // Lista detallada de usuarios (solo admin)
-  static async getUsuariosAdmin() {
+static async getUsuariosAdmin() {
     const em = orm.em.fork();
 
     const usuarios = await em.find(
@@ -255,26 +332,36 @@ export class UsuarioService {
       {},
       {
         populate: [
-          'equipos',          // donde es miembro
-          'equiposCapitan',   // donde es capitán
-          'torneosCreados',   // torneos creados
+          'equipos',
+          'equiposCapitan',
+          'equiposCapitan.jugadores',
+          'torneosCreados',
         ],
         orderBy: { nombre: 'ASC' },
       }
     );
 
-    // Transformar los datos antes de devolverlos
-    return usuarios.map(u => ({
-      id: u.id,
-      nombre: u.nombre,
-      apellido: u.apellido,
-      email: u.email,
-      nombreUsuario: u.nombreUsuario,
-      pais: u.pais,
-      rol: u.rol,
-      equiposMiembro: u.equipos?.getItems().map(e => e.nombre) ?? [],
-      equiposCapitan: u.equiposCapitan?.getItems().map(e => e.nombre) ?? [],
-      torneosCreados: u.torneosCreados?.getItems().map(t => t.nombre) ?? [],
-    }));
+    return usuarios.map((u) => {
+      const equiposCapitanItems = u.equiposCapitan?.getItems() ?? [];
+      const equiposSinOtrosMiembros = equiposCapitanItems
+        .filter((e) =>
+          e.jugadores.getItems().every((j) => j.id === u.id)
+        )
+        .map((e) => e.nombre);
+
+      return {
+        id: u.id,
+        nombre: u.nombre,
+        apellido: u.apellido,
+        email: u.email,
+        nombreUsuario: u.nombreUsuario,
+        pais: u.pais,
+        rol: u.rol,
+        equiposMiembro: u.equipos?.getItems().map((e) => e.nombre) ?? [],
+        equiposCapitan: equiposCapitanItems.map((e) => e.nombre),
+        equiposSinOtrosMiembros,
+        torneosCreados: u.torneosCreados?.getItems().map((t) => t.nombre) ?? [],
+      };
+    });
   }
 }
