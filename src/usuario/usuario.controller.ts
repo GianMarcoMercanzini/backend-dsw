@@ -295,24 +295,6 @@ export async function getUsuariosAdmin(req: Request, res: Response) {
 }
 
 // Eliminar usuario (solo admin)
-// export async function deleteUsuarioAdmin(req: Request, res: Response) {
-//   try {
-//     const usuarioSesion = req.session?.usuario;
-
-//     if (!usuarioSesion || usuarioSesion.rol !== 'admin') {
-//       res.status(403).json({ message: 'Se requieren permisos de administrador' });
-//       return;
-//     }
-
-//     const id = Number.parseInt(req.params.id);
-//     const result = await UsuarioService.deleteUser(id);
-
-//     res.status(200).json(result);
-//   } catch (error: any) {
-//     console.error('Error en deleteUsuarioAdmin:', error);
-//     res.status(500).json({ message: error.message });
-//   }
-// }
 export async function deleteUsuarioAdmin(req: Request, res: Response) {
   try {
     const usuarioSesion = req.session?.usuario;

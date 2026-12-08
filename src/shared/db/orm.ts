@@ -2,12 +2,16 @@ import { MikroORM, Options } from '@mikro-orm/core'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { SqlHighlighter } from '@mikro-orm/sql-highlighter'
 
+const dbName = process.env.DB_NAME || 'gestionTorneos'
+const clientUrl =
+  process.env.CLIENT_URL || `mysql://admin:admin@localhost:3306/${dbName}`
+
 const config: Options<MySqlDriver> = {
   entities: ['dist/**/*.entity.js'],
   entitiesTs: ['src/**/*.entity.ts'],
-  dbName: 'gestionTorneos',
+  dbName,
   type: 'mysql',
-  clientUrl: 'mysql://root:0600@localhost:3306/gestionTorneos',
+  clientUrl,
   highlighter: new SqlHighlighter(),
   debug: true,
   schemaGenerator: {
