@@ -36,5 +36,5 @@ usuarioRouter.patch('/:id', requireAuth,requireSelfOrAdmin, validateUsuarioUpdat
 usuarioRouter.get('/', requireAuth, requireAdmin, findAll);
 usuarioRouter.get('/:id', requireAuth, requireSelfOrAdmin, findOne);
 usuarioRouter.delete('/:id', requireAuth, requireAdmin, remove);
-usuarioRouter.get('/admin/listado', requireAuth, getUsuariosAdmin);
-usuarioRouter.delete('/admin/:id', requireAuth, deleteUsuarioAdmin);
+usuarioRouter.get('/admin/listado', requireAuth, requireAdmin, getUsuariosAdmin);
+usuarioRouter.delete('/admin/:id', requireAuth, requireAdmin, deleteUsuarioAdmin);
