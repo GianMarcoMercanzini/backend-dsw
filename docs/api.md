@@ -878,3 +878,337 @@ Respuesta 200:
 
 ## Equipos
 
+POST `/api/equipos`
+
+Crea un equipo.
+
+Acceso: autenticado.
+
+Body:
+
+```json
+{
+  "nombre": "Stardust Crusaders",
+  "descripcion": "Equipo competitivo de CS2",
+  "capitan": 7,
+  "jugadores": [1, 2, 3, 4]
+}
+```
+
+Observaciones:
+
+* capitan es obligatorio y corresponde al ID de un usuario.
+
+* jugadores es opcional y contiene IDs de usuarios.
+
+* nombre es único.
+
+Respuesta 201:
+
+```json
+{
+  "message": "Equipo creado correctamente",
+  "data": {
+    "id": 1,
+    "nombre": "Stardust Crusaders",
+    "descripcion": "Equipo competitivo de CS2",
+    "capitan": {},
+    "jugadores": []
+  }
+}
+```
+
+Errores:
+
+* 400 si falta capitan.
+
+* 401 sin sesión.
+
+* 500 por error de persistencia, por ejemplo nombre duplicado.
+
+---
+
+GET `/api/equipos`
+
+Lista todos los equipos con capitán y jugadores.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Se encontraron todos los equipos",
+  "data": []
+}
+```
+
+---
+
+GET `/api/equipos/:id`
+
+Obtiene un equipo por ID con capitán y jugadores.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Se encontró el equipo",
+  "data": {
+    "id": 1,
+    "nombre": "Stardust Crusaders",
+    "capitan": {},
+    "jugadores": []
+  }
+}
+```
+
+---
+
+PUT/PATCH `/api/equipos/:id`
+
+Actualiza un equipo.
+
+Acceso: capitán del equipo o admin.
+
+Body posible:
+
+```json
+{
+  "nombre": "Equipo Alpha - Actualizado",
+  "descripcion": "Nueva descripción",
+  "jugadores": [1, 2, 3]
+}
+```
+
+Respuesta 200/201:
+
+```json
+{
+  "message": "Equipo actualizado",
+  "data": {
+    "id": 1,
+    "nombre": "Equipo Alpha - Actualizado"
+  }
+}
+```
+
+Errores:
+
+* 401 sin sesión.
+
+* 403 si no es capitán ni admin.
+
+* 404 si el equipo no existe.
+
+---
+
+DELETE `/api/equipos/:id`
+
+Elimina un equipo.
+
+Acceso: capitán del equipo o admin.
+
+Restricción:
+
+No se puede eliminar un equipo que tenga inscripciones en torneos. En ese caso devuelve 409.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Equipo eliminado",
+  "data": {
+    "id": 1,
+    "nombre": "Stardust Crusaders"
+  }
+}
+```
+
+Errores:
+
+* 409 si el equipo está inscripto en un torneo.
+
+* 401 sin sesión.
+
+* 403 sin permisos.
+
+---
+
+## Juegos
+
+GET `/api/juego`
+
+Lista todos los juegos con tipo de juego y plataformas.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Listado de Juegos",
+  "data": []
+}
+```
+
+---
+
+GET `/api/juego/:id`
+
+Obtiene un juego por ID.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Juego encontrado",
+  "data": {
+    "id": 1,
+    "nombre": "Valorant",
+    "descripcion": "Shooter táctico competitivo por equipos.",
+    "tipoDeJuego": {},
+    "plataformas": []
+  }
+}
+```
+
+---
+
+GET `/api/juego/:id/torneos`
+
+Obtiene un juego con sus torneos separados en activos y finalizados.
+
+Acceso: autenticado.
+
+Criterios:
+
+* Activos: estado !== "finalizado" y fechaFin > ahora.
+
+* Finalizados: estado === "finalizado" o fechaFin <= ahora.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Juego con torneos encontrado",
+  "data": {
+    "juego": {},
+    "torneosActivos": [],
+    "torneosFinalizados": []
+  }
+}
+```
+
+---
+
+GET `/api/juego/:juegoId/torneos/activos`
+
+Lista solo los torneos activos de un juego.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneos activos del juego",
+  "data": []
+}
+```
+
+---
+
+GET `/api/juego/:juegoId/torneos/finalizados`
+
+Lista solo los torneos finalizados de un juego.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneos finalizados del juego",
+  "data": []
+}
+```
+
+---
+
+POST `/api/juego`
+
+Crea un juego.
+
+Acceso: admin.
+
+Body:
+
+```json
+{
+  "nombre": "Counter-Strike 2",
+  "descripcion": "Shooter táctico en equipo 5v5",
+  "tipoDeJuego": 5,
+  "plataformas": [1, 2]
+}
+```
+
+Respuesta 201:
+
+```json
+{
+  "message": "Juego agregado",
+  "data": {
+    "id": 1,
+    "nombre": "Counter-Strike 2"
+  }
+}
+```
+
+---
+
+PUT `/api/juego/:id`
+
+Actualiza un juego.
+
+Acceso: admin.
+
+Body posible:
+
+```json
+{
+  "nombre": "Counter-Strike 2 - Global Offensive",
+  "descripcion": "Shooter táctico en equipo 5v5 con modo competitivo",
+  "tipoDeJuego": 1,
+  "plataformas": [1]
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Juego actualizado",
+  "data": {}
+}
+```
+
+---
+
+DELETE `/api/juego/:id`
+
+Elimina un juego.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Juego borrado"
+}
+```
