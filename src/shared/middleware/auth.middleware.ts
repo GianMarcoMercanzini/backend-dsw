@@ -4,6 +4,8 @@ import { SECRET_JWT_KEY } from '../../../config.js';
 import { orm } from '../db/orm.js';
 import { Equipo } from '../../equipo/equipo.entity.js';
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 // Extiende la interfaz Request de Express para incluir session
 declare global {
   namespace Express {
@@ -16,7 +18,7 @@ declare global {
 }
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
-  const token = req.cookies.token_acceso;
+  const token = req.cookies?.token_acceso;
   req.session = { usuario: null };
 
   if (!token) {
@@ -28,34 +30,39 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
     req.session.usuario = data; // { id, nombreUsuario, rol }
     next();
   } catch (error) {
-    // Token inválido o expirado - limpiar cookie
-    res.clearCookie('token_acceso');
+    // Token inválido o expirado - limpiar cookie con las mismas opciones
+    res.clearCookie('token_acceso', {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/',
+    });
     next();
   }
 }
 
 // Middleware para rutas que requieren autenticación
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-	if (!req.session?.usuario) {
+  if (!req.session?.usuario) {
     res.status(401).json({ message: 'Acceso no autorizado' });
-		return;
+    return;
   }
   next();
 }
 
 // Middleware para verificar si es admin
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-	if (!req.session?.usuario) {
+  if (!req.session?.usuario) {
     res.status(401).json({ message: 'Acceso no autorizado' });
-		return;
+    return;
   }
-  
+
   // Verificar si el usuario es admin
   if (req.session.usuario.rol !== 'admin') {
     res.status(403).json({ message: 'Se requieren permisos de administrador' });
-		return;
+    return;
   }
-  
+
   next();
 }
 
@@ -77,7 +84,6 @@ export function requireSelfOrAdmin(req: Request, res: Response, next: NextFuncti
 
   res.status(403).json({ message: 'No tienes permisos para esta acción' });
 }
-
 
 export async function requireOwnerOrAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
   // Verificar sesión y usuario
