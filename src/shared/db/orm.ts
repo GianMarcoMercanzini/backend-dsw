@@ -7,6 +7,8 @@ const dbName = process.env.DB_NAME || 'gestionTorneos'
 const clientUrl =
   process.env.CLIENT_URL || `mysql://admin:admin@localhost:3306/${dbName}`
 
+const useSsl = process.env.DB_SSL === 'true'
+
 const config: Options<MySqlDriver> = {
   entities: ['dist/**/*.entity.js'],
   entitiesTs: ['src/**/*.entity.ts'],
@@ -15,6 +17,16 @@ const config: Options<MySqlDriver> = {
   clientUrl,
   highlighter: new SqlHighlighter(),
   debug: true,
+  driverOptions: useSsl
+    ? {
+        connection: {
+          ssl: {
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true,
+          },
+        },
+      }
+    : undefined,
   schemaGenerator: {
     disableForeignKeys: true,
     createForeignKeyConstraints: true,

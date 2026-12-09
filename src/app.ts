@@ -56,5 +56,5 @@ app.use((_req: Request, res: Response) => {
 await syncSchema()
 
 app.listen(PORT, () => {
-  console.log('Server running on http://localhost:${PORT}/')
+  console.log(`Server running on http://localhost:${PORT}/`)
 });
