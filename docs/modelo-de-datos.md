@@ -180,6 +180,8 @@ Relaciones:
 
 ## Relaciones principales
 
+![Modelo](./assets/gestionTorneos.png)
+
 ```text
 Usuario 1---N Equipo (capitan)
 Usuario N---M Equipo (jugadores)
