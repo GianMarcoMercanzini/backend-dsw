@@ -19,10 +19,14 @@ token_acceso
 
 Para probar endpoints protegidos desde un cliente HTTP se debe enviar la cookie devuelta por el login.
 
+---
+
 ### Roles
 
-`user`: usuario normal.
-`admin`: administrador.
+* `user`: usuario normal.
+* `admin`: administrador.
+
+---
 
 ### Formatos
 
@@ -31,6 +35,8 @@ IDs: numéricos.
 Fechas: ISO 8601, por ejemplo `2024-07-15T18:00:00Z`.
 
 Body JSON: `Content-Type: application/json`.
+
+---
 
 ### Respuestas
 
@@ -68,17 +74,17 @@ Body requerido:
 
 Validaciones principales:
 
-    * nombre: mínimo 3 caracteres.
+* nombre: mínimo 3 caracteres.
 
-    * apellido: mínimo 4 caracteres.
+* apellido: mínimo 4 caracteres.
 
-    * email: formato válido y único.
+* email: formato válido y único.
 
-    * nombreUsuario: mínimo 6 caracteres y único.
+* nombreUsuario: mínimo 6 caracteres y único.
 
-    * contrasenia: mínimo 8 caracteres.
+* contrasenia: mínimo 8 caracteres.
 
-    * pais: mínimo 4 caracteres.
+* pais: mínimo 4 caracteres.
 
 Respuesta 201:
 
@@ -102,3 +108,311 @@ Errores:
 * 400 con { message: "Errores de validación", errors: [] }.
 
 * 400 si el email o nombre de usuario ya existen.
+
+---
+
+POST `/api/usuarios/login`
+
+Inicia sesión. Acepta email o nombre de usuario en identifier.
+
+Acceso: público.
+
+Body:
+
+```json
+{
+  "identifier": "lucia@example.com",
+  "contrasenia": "clave1234"
+}
+```
+
+También es válido:
+
+```json
+{
+  "identifier": "luciagomez",
+  "contrasenia": "clave1234"
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Login exitoso",
+  "data": {
+    "id": 1,
+    "nombre": "Lucia",
+    "email": "lucia@example.com",
+    "nombreUsuario": "luciagomez",
+    "rol": "user"
+  }
+}
+```
+
+Además, setea la cookie `token_acceso` con el JWT.
+
+Errores:
+
+* 401 si el usuario no existe o la contraseña es incorrecta.
+
+---
+
+POST `/api/usuarios/logout`
+
+Cierra sesión eliminando la cookie `token_acceso`.
+
+Acceso: público.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Sesión cerrada con éxito"
+}
+```
+
+---
+
+GET `/api/usuarios/ruta/protegida`
+
+Devuelve los datos actuales del usuario autenticado, leyéndolos desde la base de datos.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Acceso autorizado",
+  "data": {
+    "id": 1,
+    "nombre": "Lucia",
+    "apellido": "Gomez",
+    "email": "lucia@example.com",
+    "nombreUsuario": "luciagomez",
+    "pais": "Argentina",
+    "rol": "user"
+  }
+}
+```
+
+Errores:
+
+* 401 si no hay sesión o el usuario ya no existe.
+
+---
+
+GET `/api/usuarios/sin-equipo`
+
+Devuelve usuarios que no pertenecen a ningún equipo.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "data": [
+    {
+      "id": 3,
+      "nombre": "Sofia"
+    }
+  ]
+}
+```
+
+---
+
+GET `/api/usuarios`
+
+Lista todos los usuarios sin incluir contraseñas.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Listado de usuarios obtenido exitosamente",
+  "data": [
+    {
+      "id": 1,
+      "nombre": "Lucia",
+      "apellido": "Gomez",
+      "email": "lucia@example.com",
+      "nombreUsuario": "luciagomez",
+      "pais": "Argentina",
+      "rol": "user"
+    }
+  ]
+}
+```
+
+---
+
+GET `/api/usuarios/:id`
+
+Obtiene un usuario por ID.
+
+Acceso: dueño del usuario o admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Usuario encontrado exitosamente",
+  "data": {
+    "id": 1,
+    "nombre": "Lucia",
+    "apellido": "Gomez",
+    "email": "lucia@example.com",
+    "nombreUsuario": "luciagomez",
+    "pais": "Argentina",
+    "rol": "user"
+  }
+}
+```
+
+Errores:
+
+* 401 sin sesión.
+
+* 403 si no es dueño ni admin.
+
+* 404 si no existe.
+
+---
+
+PUT/PATCH `/api/usuarios/:id`
+
+Actualiza un usuario. Permite actualización parcial.
+
+Acceso: dueño del usuario o admin.
+
+Body posible:
+
+```json
+{
+  "nombre": "Lucas",
+  "pais": "Argentina"
+}
+```
+
+Para cambiar la propia contraseña se debe enviar también contraseniaActual:
+
+```json
+{
+  "contrasenia": "nuevaClave123",
+  "contraseniaActual": "claveActual123"
+}
+```
+
+Un admin puede cambiar la contraseña de otro usuario sin enviar `contraseniaActual`.
+
+El campo `rol` solo puede ser modificado por un admin. Si un usuario normal lo envía, se elimina del body.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Perfil actualizado exitosamente",
+  "data": {
+    "id": 1,
+    "nombre": "Lucas",
+    "apellido": "Gomez",
+    "email": "lucia@example.com",
+    "nombreUsuario": "luciagomez",
+    "pais": "Argentina",
+    "rol": "user"
+  }
+}
+```
+
+Errores:
+
+* 400 por validación, email/nombreUsuario duplicado o contraseña actual incorrecta.
+
+* 401 sin sesión.
+
+* 403 sin permisos.
+
+---
+
+DELETE `/api/usuarios/:id`
+
+Elimina un usuario.
+
+Acceso: admin.
+
+Restricciones:
+
+* Un admin no puede eliminarse a sí mismo.
+
+* No se puede eliminar el único administrador del sistema.
+
+* Si el usuario es capitán de un equipo, se reasigna la capitanía a otro miembro si existe.
+
+* Si el usuario es el único integrante de un equipo inscripto en un torneo, la operación falla.
+
+* Si el usuario es el único integrante de un equipo no inscripto, el equipo se elimina.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Usuario luciafn eliminado con éxito. el capitán del equipo Los Pioneros ahora es mateog"
+}
+```
+
+---
+
+GET `/api/usuarios/admin/listado`
+
+Lista detallada de usuarios para administración.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Listado de usuarios (admin)",
+  "data": [
+    {
+      "id": 1,
+      "nombre": "Lucia",
+      "apellido": "Gomez",
+      "email": "lucia@example.com",
+      "nombreUsuario": "luciagomez",
+      "pais": "Argentina",
+      "rol": "user",
+      "equiposMiembro": ["Los Pioneros"],
+      "equiposCapitan": ["Los Pioneros"],
+      "equiposSinOtrosMiembros": [],
+      "torneosCreados": []
+    }
+  ]
+}
+```
+
+---
+
+DELETE `/api/usuarios/admin/:id`
+
+Elimina un usuario usando la lógica administrativa de UsuarioService.deleteUser.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Usuario luciafn eliminado con éxito."
+}
+```
+
+---
+
+## Torneos
+
