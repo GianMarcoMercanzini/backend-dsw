@@ -614,4 +614,267 @@ Respuesta 200:
 
 ## Inscripciones
 
+POST `/api/inscripcion/individual`
+
+Inscribe al usuario autenticado en un torneo individual.
+
+Acceso: autenticado.
+
+Body:
+
+```json
+{
+  "torneoId": 1
+}
+```
+
+Validaciones:
+
+* El torneo debe existir.
+
+* tipoDeTorneo.esIndividual debe ser true.
+
+* La fecha actual debe estar dentro de fechaInicioIns y fechaFinIns.
+
+* El usuario no debe estar ya inscripto.
+
+Respuesta 201:
+
+```json
+{
+  "message": "Inscripción individual realizada con éxito",
+  "data": {
+    "id": 1,
+    "fechaInscripcion": "2024-07-01T12:00:00.000Z"
+  }
+}
+```
+
+Errores:
+
+* 400 si el torneo no es individual, está fuera de fecha o ya está inscripto.
+
+* 401 sin sesión.
+
+---
+
+POST `/api/inscripcion/equipo`
+
+Inscribe un equipo en un torneo por equipos.
+
+Acceso: autenticado. Solo el capitán del equipo o un admin pueden inscribirlo.
+
+Body:
+
+```json
+{
+  "torneoId": 2,
+  "equipoId": 1
+}
+```
+
+Validaciones:
+
+* El torneo debe existir.
+
+* tipoDeTorneo.esIndividual debe ser false.
+
+* La fecha actual debe estar dentro del período de inscripción.
+
+* El equipo debe existir.
+
+* El usuario debe ser capitán del equipo o admin.
+
+* El equipo no debe estar ya inscripto en ese torneo.
+
+* Si cantJugadoresEquipo está definido, la cantidad de jugadores del equipo (jugadores.length + 1, incluyendo capitán) debe coincidir.
+
+* Si cantEquipos está definido, no debe superarse el cupo.
+
+Respuesta 201:
+
+```json
+{
+  "message": "Equipo inscrito con éxito",
+  "data": {
+    "id": 1,
+    "fechaInscripcion": "2024-07-01T12:00:00.000Z"
+  }
+}
+```
+
+Errores:
+
+* 400 por reglas de negocio.
+
+* 401 sin sesión.
+
+* 403 si no es capitán ni admin.
+
+---
+
+GET `/api/inscripcion/mis-equipos`
+
+Devuelve los equipos donde el usuario autenticado es capitán o jugador.
+
+Acceso: autenticado.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Equipos del usuario",
+  "data": [
+    {
+      "id": 1,
+      "nombre": "Los Pioneros",
+      "capitan": {},
+      "jugadores": []
+    }
+  ]
+}
+```
+
+---
+
+GET `/api/inscripcion/verificar/:torneoId/usuario/:usuarioId`
+
+Verifica si un usuario está inscripto en un torneo.
+
+Acceso: el propio usuario o admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Estado de inscripción",
+  "data": {
+    "estaInscrito": true
+  }
+}
+```
+
+Errores:
+
+* 401 sin sesión.
+
+* 403 si consulta la inscripción de otro usuario sin ser admin.
+
+---
+
+GET `/api/inscripcion`
+
+Lista todas las inscripciones con relaciones.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Listado de Inscripciones (Admin)",
+  "data": []
+}
+```
+
+---
+
+GET `/api/inscripcion/:id`
+
+Obtiene una inscripción por ID.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Inscripción encontrada",
+  "data": {
+    "id": 1,
+    "estado": "abierta",
+    "torneo": {},
+    "inscripcionesIndividuales": [],
+    "inscripcionesEquipos": []
+  }
+}
+```
+
+---
+
+POST `/api/inscripcion`
+
+Crea una inscripción manualmente.
+
+Acceso: admin.
+
+Body sanitizado:
+
+```json
+{
+  "estado": "abierta",
+  "fechaApertura": "2024-06-01T00:00:00Z",
+  "fechaCierre": "2024-06-30T23:59:00Z",
+  "torneo": 1
+}
+```
+
+Respuesta 201:
+
+```json
+{
+  "message": "Inscripción creada",
+  "data": {
+    "id": 1,
+    "estado": "abierta"
+  }
+}
+```
+
+---
+
+PUT/PATCH `/api/inscripcion/:id`
+
+Actualiza una inscripción.
+
+Acceso: admin.
+
+Body posible:
+
+```json
+{
+  "estado": "cerrada",
+  "fechaApertura": "2024-06-01T00:00:00Z",
+  "fechaCierre": "2024-06-30T23:59:00Z",
+  "torneo": 1
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Inscripción actualizada"
+}
+```
+
+---
+
+DELETE `/api/inscripcion/:id`
+
+Elimina una inscripción.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Inscripción eliminada"
+}
+```
+
+---
+
+## Equipos
 
