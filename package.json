@@ -6,6 +6,7 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc -p ./tsconfig.json",
+    "start": "node ./dist/src/app.js",
     "start:dev": "tsc-watch --noClear -p ./tsconfig.json --onSuccess \"node ./dist/src/app.js\"",
     "crearAdmin": "tsc && node dist/src/scripts/crearAdmin.js",
     "crearEntidades": "tsc && node dist/src/scripts/crearEntidades.js",
