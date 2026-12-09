@@ -178,29 +178,35 @@ Relaciones:
 
 ---
 
-## Relaciones principales
+## Relaciones
 
 ![Modelo](./assets/gestionTorneos.png)
 
-```text
-Usuario 1---N Equipo (capitan)
-Usuario N---M Equipo (jugadores)
-Usuario 1---N Torneo (creador)
-Usuario 1---N InscripcionIndividual
+Notación del diagrama:
 
-Equipo 1---N InscripcionEquipo
-Torneo 1---1 Inscripcion
-Inscripcion 1---N InscripcionIndividual
-Inscripcion 1---N InscripcionEquipo
+Línea continua:
 
-Juego N---1 TipoDeJuego
-Juego N---M Plataforma
-Juego 1---N Torneo
+* Relación identificadora (ej. tablas intermedias como `equipo_jugadores`).
 
-Torneo N---1 TipoDeTorneo
-Torneo N---1 Juego
-Torneo N---1 Plataforma
-```
+* La clave foránea (FK) forma parte de la clave primaria (PK).
+
+Línea punteada:
+
+* Relación no identificadora (FK como atributo normal, ej `torneo -> tipo_de_torneo`).
+
+* La clave foránea es un atributo ordinario, no forma parte de la PK.
+
+Círculo relleno:
+
+* Representa el lado de `Muchos` (N).
+
+* El extremo opuesto sin círculo relleno representa `Uno` (1).
+
+Rombo:
+
+* Extremo con cardinalidad opcional / `0..1` (ej. torneo e inscripcion).
+
+---
 
 ## Estados calculados
 
