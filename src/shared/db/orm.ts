@@ -1,6 +1,7 @@
 import { MikroORM, Options } from '@mikro-orm/core'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { SqlHighlighter } from '@mikro-orm/sql-highlighter'
+import 'dotenv/config'
 
 const dbName = process.env.DB_NAME || 'gestionTorneos'
 const clientUrl =

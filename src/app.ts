@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import 'reflect-metadata';
 import express from 'express';
 import { Request, Response } from 'express';
@@ -6,6 +7,7 @@ import { RequestContext } from '@mikro-orm/core';
 import cors from "cors";
 import cookieParser from 'cookie-parser'
 import { authMiddleware } from './shared/middleware/auth.middleware.js';
+import { PORT, CORS_ORIGIN } from '../config.js';
 
 //Routers
 import { torneoRouter } from './torneo/torneo.routes.js';
@@ -20,7 +22,7 @@ import { inscripcionRouter } from './inscripcion/inscripcion.routes.js';
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:5173', // El origen del frontend
+  origin: CORS_ORIGIN, // El origen del frontend
   credentials: true // Importante para cookies
 })); // Habilitar CORS para todas las rutas
 
@@ -53,6 +55,6 @@ app.use((_req: Request, res: Response) => {
 // Sincronizar esquema (solo desarrollo)
 await syncSchema()
 
-app.listen(3000, () => {
-  console.log('Server running on http://localhost:3000/')
+app.listen(PORT, () => {
+  console.log('Server running on http://localhost:${PORT}/')
 });
