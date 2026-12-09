@@ -19,14 +19,10 @@ token_acceso
 
 Para probar endpoints protegidos desde un cliente HTTP se debe enviar la cookie devuelta por el login.
 
----
-
 ### Roles
 
 `user`: usuario normal.
 `admin`: administrador.
-
----
 
 ### Formatos
 
@@ -35,8 +31,6 @@ IDs: numéricos.
 Fechas: ISO 8601, por ejemplo `2024-07-15T18:00:00Z`.
 
 Body JSON: `Content-Type: application/json`.
-
----
 
 ### Respuestas
 
@@ -53,7 +47,7 @@ Formato general:
 
 ## Usuarios
 
-## POST ## `/api/usuarios/register`
+POST `/api/usuarios/register`
 
 Registra un usuario normal. El rol enviado en el body es ignorado y se asigna `user`.
 
@@ -74,17 +68,17 @@ Body requerido:
 
 Validaciones principales:
 
-    * `nombre`: mínimo 3 caracteres.
+    * nombre: mínimo 3 caracteres.
 
-    * `apellido`: mínimo 4 caracteres.
+    * apellido: mínimo 4 caracteres.
 
-    * `email`: formato válido y único.
+    * email: formato válido y único.
 
-    * `nombreUsuario`: mínimo 6 caracteres y único.
+    * nombreUsuario: mínimo 6 caracteres y único.
 
-    * `contrasenia`: mínimo 8 caracteres.
+    * contrasenia: mínimo 8 caracteres.
 
-    * `pais`: mínimo 4 caracteres.
+    * pais: mínimo 4 caracteres.
 
 Respuesta 201:
 
@@ -105,6 +99,6 @@ Respuesta 201:
 
 Errores:
 
-    * 400 con { message: "Errores de validación", errors: [] }.
+* 400 con { message: "Errores de validación", errors: [] }.
 
-    * 400 si el email o nombre de usuario ya existen.
+* 400 si el email o nombre de usuario ya existen.
