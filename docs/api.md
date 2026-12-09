@@ -416,3 +416,202 @@ Respuesta 200:
 
 ## Torneos
 
+GET `/api/torneos`
+
+Lista todos los torneos.
+
+Acceso: público.
+
+Incluye datos de `tipoDeTorneo`, `juego`, `creador`, `plataforma` e `inscripcion`. Agrega el campo calculado `estadoInscripcion`.
+
+Valores posibles de `estadoInscripcion`:
+
+* Proximamente: la fecha actual es anterior a fechaInicioIns.
+
+* Abierta: la fecha actual está entre fechaInicioIns y fechaFinIns.
+
+* Cerrada: la fecha actual es posterior a fechaFinIns.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneos encontrados",
+  "data": [
+    {
+      "id": 1,
+      "nombre": "ClutchUp Open Valorant",
+      "descripcionReglas": "Torneo individual de Valorant...",
+      "cantJugadores": 64,
+      "fechaInicio": "2024-07-15T10:00:00.000Z",
+      "fechaFin": "2024-07-16T22:00:00.000Z",
+      "fechaInicioIns": "2024-07-01T00:00:00.000Z",
+      "fechaFinIns": "2024-07-10T23:59:00.000Z",
+      "region": "Argentina",
+      "estado": "Pendiente",
+      "resultado": "A definir",
+      "estadoInscripcion": "Abierta"
+    }
+  ]
+}
+```
+
+---
+
+GET `/api/torneos/:id`
+
+Obtiene un torneo por ID con relaciones detalladas de inscripción.
+
+Acceso: público.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneo encontrado",
+  "data": {
+    "id": 1,
+    "nombre": "ClutchUp Open Valorant",
+    "estadoInscripcion": "Abierta",
+    "inscripcion": {
+      "id": 1,
+      "estado": "abierta",
+      "fechaApertura": "2024-07-01T00:00:00.000Z",
+      "fechaCierre": "2024-07-10T23:59:00.000Z",
+      "inscripcionesIndividuales": [],
+      "inscripcionesEquipos": []
+    }
+  }
+}
+```
+
+---
+
+POST `/api/torneos`
+
+Crea un torneo y su inscripción asociada en una transacción.
+
+Acceso: admin.
+
+Body requerido:
+
+```json
+{
+  "nombre": "Torneo CS2 Equipos",
+  "descripcionReglas": "Combate táctico en rondas...",
+  "cantJugadoresEquipo": 5,
+  "cantEquipos": 8,
+  "cantJugadores": 40,
+  "fechaInicio": "2024-07-15T18:00:00Z",
+  "fechaFin": "2024-07-20T23:00:00Z",
+  "fechaInicioIns": "2024-06-01T00:00:00Z",
+  "fechaFinIns": "2024-07-10T23:59:00Z",
+  "region": "Latinoamérica",
+  "tipoDeTorneo": 2,
+  "juego": 1,
+  "plataforma": 1
+}
+```
+
+Observaciones:
+
+* tipoDeTorneo, juego y plataforma deben ser IDs numéricos.
+
+* El creador se toma de la sesión autenticada, no del body.
+
+* El torneo se crea con estado: "Pendiente" y resultado: "Pendiente".
+
+* La inscripción se crea con estado: "abierta".
+
+* cantJugadoresEquipo y cantEquipos son opcionales según el tipo de torneo.
+
+Respuesta 201:
+
+```json
+{
+  "message": "Torneo e inscripcion creados",
+  "data": {
+    "torneo": {
+      "id": 1,
+      "nombre": "Torneo CS2 Equipos",
+      "estado": "Pendiente"
+    },
+    "inscripcion": {
+      "id": 1,
+      "estado": "abierta"
+    }
+  }
+}
+```
+
+Errores:
+
+* 400 por campos faltantes, IDs inválidos o error de negocio.
+
+* 401 sin sesión.
+
+* 403 si no es admin.
+
+---
+
+PUT/PATCH `/api/torneos/:id`
+
+Actualiza un torneo.
+
+Acceso: admin.
+
+> **Nota:** El middleware sanitizeTorneoInput valida campos requeridos también en actualizaciones. Por lo tanto, para PUT/PATCH se recomienda enviar el conjunto completo de campos requeridos, no solo los modificados.
+
+Body mínimo esperado:
+
+```json
+{
+  "nombre": "Torneo CS2 Equipos - Edición Especial",
+  "descripcionReglas": "Reglas actualizadas...",
+  "cantJugadores": 40,
+  "fechaInicio": "2024-07-15T18:00:00Z",
+  "fechaFin": "2024-07-20T23:00:00Z",
+  "fechaInicioIns": "2024-06-01T00:00:00Z",
+  "fechaFinIns": "2024-07-10T23:59:00Z",
+  "region": "Sudamérica",
+  "tipoDeTorneo": 2,
+  "juego": 1,
+  "plataforma": 1
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneo actualizado",
+  "data": {
+    "id": 1,
+    "nombre": "Torneo CS2 Equipos - Edición Especial"
+  }
+}
+```
+
+---
+
+DELETE `/api/torneos/:id`
+
+Elimina un torneo.
+
+Acceso: admin.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Torneo eliminado"
+}
+```
+
+> **Nota:** La inscripción puede eliminarse en cascada según la configuración de MikroORM (Cascade.ALL).
+
+---
+
+## Inscripciones
+
+
