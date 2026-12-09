@@ -1212,3 +1212,349 @@ Respuesta 200:
   "message": "Juego borrado"
 }
 ```
+
+---
+
+## Plataformas
+
+Todas las rutas requieren rol admin.
+
+GET `/api/plataforma`
+
+Lista plataformas.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Lista de plataformas",
+  "data": []
+}
+```
+
+---
+
+POST `/api/plataforma`
+
+Crea una plataforma.
+
+Body:
+
+```json
+{
+  "nombre": "PlayStation 5",
+  "descripcion": "Consola de Sony"
+}
+```
+
+Respuesta 201:
+
+```json
+{
+  "message": "Plataforma creada",
+  "data": {
+    "id": 1,
+    "nombre": "PlayStation 5",
+    "descripcion": "Consola de Sony"
+  }
+}
+```
+
+---
+
+GET `/api/plataforma/:id`
+
+Obtiene una plataforma por ID.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Plataforma encontrada",
+  "data": {}
+}
+```
+
+---
+
+PUT `/api/plataforma/:id`
+
+Actualiza una plataforma.
+
+Body posible:
+
+```json
+{
+  "nombre": "PlayStation 5 - Edición Digital",
+  "descripcion": "Consola de Sony edición digital"
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Plataforma actualizada",
+  "data": {}
+}
+```
+
+---
+
+DELETE `/api/plataforma/:id`
+
+Elimina una plataforma.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Plataforma eliminada"
+}
+```
+
+nombre y descripcion son únicos en la entidad Plataforma.
+
+---
+
+## Tipos de juego
+
+Todas las rutas requieren rol admin.
+
+GET `/api/tipoDeJuego`
+
+Lista tipos de juego.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Todos los tipos de juegos",
+  "data": []
+}
+```
+
+---
+
+GET `/api/tipoDeJuego/:id`
+
+Obtiene un tipo de juego por ID.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Tipo de juego encontrado",
+  "data": {}
+}
+```
+
+---
+
+POST `/api/tipoDeJuego`
+
+Crea un tipo de juego.
+
+Body:
+
+```json
+{
+  "nombre": "Battle Royale",
+  "descripcion": "Juegos donde múltiples jugadores luchan hasta que queda uno solo en pie"
+}
+```
+
+Respuesta 201:
+
+```json
+{
+  "message": "Tipo de Juego creado",
+  "data": {}
+}
+```
+
+---
+
+PUT `/api/tipoDeJuego/:id`
+
+Actualiza un tipo de juego.
+
+Body posible:
+
+```json
+{
+  "nombre": "Battle Royale",
+  "descripcion": "Juegos battle royale con mecánicas avanzadas"
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Tipo de Juego actualizado",
+  "data": {}
+}
+```
+
+---
+
+DELETE `/api/tipoDeJuego/:id`
+
+Elimina un tipo de juego.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Tipo de juego eliminado"
+}
+```
+
+---
+
+## Tipos de torneo
+
+Todas las rutas requieren rol admin.
+
+GET `/api/tipoDeTorneo`
+
+Lista tipos de torneo.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Todos los tipos de torneo",
+  "data": []
+}
+```
+
+---
+
+GET `/api/tipoDeTorneo/:id`
+
+Obtiene un tipo de torneo por ID.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Se encontro el tipo de torneo",
+  "data": {}
+}
+```
+
+---
+
+POST `/api/tipoDeTorneo`
+
+Crea un tipo de torneo.
+
+Body:
+
+```json
+{
+  "nombre": "1v1",
+  "descripcion": "1 jugador contra otro jugador",
+  "esIndividual": true
+}
+```
+
+Respuesta 201:
+
+```json
+{
+  "message": "Tipo de Torneo creado",
+  "data": {}
+}
+```
+
+PUT `/api/tipoDeTorneo/:id`
+
+Actualiza un tipo de torneo.
+
+Body posible:
+
+```json
+{
+  "nombre": "Eliminación Doble Mejorado",
+  "descripcion": "Sistema de eliminación doble con formato mejorado",
+  "esIndividual": false
+}
+```
+
+Respuesta 200:
+
+```json
+{
+  "message": "Tipo de torneo actualizado",
+  "data": {}
+}
+```
+
+---
+
+DELETE `/api/tipoDeTorneo/:id`
+
+Elimina un tipo de torneo.
+
+Respuesta 200:
+
+```json
+{
+  "message": "Tipo de torneo borrado"
+}
+```
+
+---
+
+## Ejemplos con curl
+
+Login y guardado de cookie:
+
+```bash
+curl -i -c cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{"identifier":"lucia@clutchup.demo","contrasenia":"ClutchUp123!"}' \
+  http://localhost:3000/api/usuarios/login
+```
+
+Consultar ruta protegida:
+
+```bash
+curl -b cookies.txt http://localhost:3000/api/usuarios/ruta/protegida
+```
+
+Listar torneos públicos:
+
+```bash
+curl http://localhost:3000/api/torneos
+```
+
+Crear torneo como admin:
+
+```bash
+curl -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Torneo Demo",
+    "descripcionReglas": "Reglas demo",
+    "cantJugadores": 16,
+    "fechaInicio": "2024-08-01T15:00:00Z",
+    "fechaFin": "2024-08-02T22:00:00Z",
+    "fechaInicioIns": "2024-07-01T00:00:00Z",
+    "fechaFinIns": "2024-07-25T23:59:00Z",
+    "region": "Argentina",
+    "tipoDeTorneo": 1,
+    "juego": 1,
+    "plataforma": 1
+  }' \
+  http://localhost:3000/api/torneos
+```
+
+> **Nota:** El usuario de la cookie debe tener rol admin.
+
+
+
+
