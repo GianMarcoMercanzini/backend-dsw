@@ -359,7 +359,7 @@ async function seed() {
 
     try {
         // Permite ejecutar el seed incluso antes de iniciar el servidor por primera vez.
-        await orm.getSchemaGenerator().updateSchema();
+        // await orm.getSchemaGenerator().updateSchema();
         console.log("\n=== Cargando datos de demostración de ClutchUp ===\n");
 
         // 1. Tipos de torneo.
@@ -593,7 +593,7 @@ async function seed() {
         console.error("\nError al cargar los datos de demostración:", error?.message ?? error);
         process.exitCode = 1;
     } finally {
-        await orm.close();
+        await orm.close(true);
     }
 }
 
