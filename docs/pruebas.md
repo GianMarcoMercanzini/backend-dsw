@@ -26,6 +26,8 @@ Cubren:
 * `requireSelfOrAdmin`: permite al propio usuario, bloquea a otros, permite admin.
 * `validateUsuarioCreate`: datos válidos, campos faltantes, longitudes inválidas, email inválido, campos no string y eliminación del campo `rol`.
 
+![Resultado test integrador](./assets/testUnitario.png)
+
 ## Tests de integración
 
 Los tests de integración usan una base MySQL real.
@@ -77,3 +79,5 @@ Requisitos para integración
 * Variables de entorno configuradas.
 
 * Esquema sincronizable por MikroORM.
+
+![Resultado test integrador](./assets/testIntegrador.png)
