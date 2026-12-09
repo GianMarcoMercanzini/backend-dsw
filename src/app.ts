@@ -52,8 +52,10 @@ app.use((_req: Request, res: Response) => {
   res.status(404).json({ message: 'Resource not found' });
 });
 
-// Sincronizar esquema (solo desarrollo)
-await syncSchema()
+// Sincronizar esquema solo fuera de producción
+if (process.env.NODE_ENV !== 'production') {
+  await syncSchema()
+}
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}/`)
