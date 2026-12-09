@@ -1,3 +1,7 @@
 # Backend ClutchUp
 
-Backend del proyecto "ClutchUp" gestión de torneos, para la cátedra Desarrollo de Software 
+Backend del proyecto "ClutchUp" gestión de torneos, para la cátedra Desarrollo de Software
+
+## Documentación
+
+La documentación de la API se encuentra en [docs/README.md](docs/README.md).
