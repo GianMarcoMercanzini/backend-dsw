@@ -24,7 +24,3 @@ La documentación de la API se encuentra en [docs/README.md](docs/README.md).
 | Administrador (`augus`) | `auguslescano@torneos.com` | `augusto123` | Probar gestión y vistas de administrador |
 
 ---
-
-## Proposal
-
-La proposal se encuentra en [docs/proposal.md](docs/proposal.md).
