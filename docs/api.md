@@ -308,7 +308,7 @@ Para cambiar la propia contraseña se debe enviar también contraseniaActual:
 }
 ```
 
-Un admin puede cambiar la contraseña de otro usuario sin enviar `contraseniaActual`.
+Solo el propio usuario puede cambiar su contraseña. Un admin puede modificar los demás datos de otro usuario
 
 El campo `rol` solo puede ser modificado por un admin. Si un usuario normal lo envía, se elimina del body.
 
@@ -335,7 +335,7 @@ Errores:
 
 * 401 sin sesión.
 
-* 403 sin permisos.
+* 403 sin permisos, o intento de cambiar la contraseña de otro usuario.
 
 ---
 
