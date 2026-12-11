@@ -310,6 +310,11 @@ export async function deleteUsuarioAdmin(req: Request, res: Response) {
       return;
     }
 
+    if (usuarioSesion.id === id) {
+      res.status(400).json({ message: 'No puedes eliminarte a ti mismo' });
+      return;
+    }
+
     const result = await UsuarioService.deleteUser(id);
 
     res.status(200).json(result);

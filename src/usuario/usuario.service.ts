@@ -1,6 +1,7 @@
 import { orm } from '../shared/db/orm.js';
 import { Usuario } from './usuario.entity.js';
 import { Equipo } from '../equipo/equipo.entity.js';
+import { InscripcionIndividual } from '../inscripcion/inscripcionIndividual.entity.js';
 import { InscripcionEquipo } from '../inscripcion/inscripcionEquipo.entity.js';
 import { Torneo } from '../torneo/torneo.entity.js'; 
 import bcrypt from 'bcrypt';
@@ -253,6 +254,9 @@ export class UsuarioService {
       eq.jugadores.remove(usuario);
     }
 
+    // Eliminar inscripciones individuales del usuario para evitar error de FK
+    await em.nativeDelete(InscripcionIndividual, { usuario: usuario.id });
+
     em.remove(usuario);
     await em.flush();
 
@@ -325,43 +329,48 @@ export class UsuarioService {
 
    // Lista detallada de usuarios (solo admin)
 static async getUsuariosAdmin() {
-    const em = orm.em.fork();
+  const em = orm.em.fork();
 
-    const usuarios = await em.find(
-      Usuario,
-      {},
-      {
-        populate: [
-          'equipos',
-          'equiposCapitan',
-          'equiposCapitan.jugadores',
-          'torneosCreados',
-        ],
-        orderBy: { nombre: 'ASC' },
-      }
-    );
+  const usuarios = await em.find(
+    Usuario,
+    {},
+    {
+      populate: [
+        'equipos',
+        'equiposCapitan',
+        'equiposCapitan.jugadores',
+        'torneosCreados',
+        'inscripciones',
+      ],
+      orderBy: { nombre: 'ASC' },
+    }
+  );
 
-    return usuarios.map((u) => {
-      const equiposCapitanItems = u.equiposCapitan?.getItems() ?? [];
-      const equiposSinOtrosMiembros = equiposCapitanItems
-        .filter((e) =>
-          e.jugadores.getItems().every((j) => j.id === u.id)
-        )
-        .map((e) => e.nombre);
+  return usuarios.map((u) => {
+    const equiposCapitanItems = u.equiposCapitan?.getItems() ?? [];
+    const equiposSinOtrosMiembros = equiposCapitanItems
+      .filter((e) =>
+        e.jugadores.getItems().every((j) => j.id === u.id)
+      )
+      .map((e) => e.nombre);
 
-      return {
-        id: u.id,
-        nombre: u.nombre,
-        apellido: u.apellido,
-        email: u.email,
-        nombreUsuario: u.nombreUsuario,
-        pais: u.pais,
-        rol: u.rol,
-        equiposMiembro: u.equipos?.getItems().map((e) => e.nombre) ?? [],
-        equiposCapitan: equiposCapitanItems.map((e) => e.nombre),
-        equiposSinOtrosMiembros,
-        torneosCreados: u.torneosCreados?.getItems().map((t) => t.nombre) ?? [],
-      };
-    });
-  }
+    const cantidadInscripciones = u.inscripciones?.getItems().length ?? 0;
+
+    return {
+      id: u.id,
+      nombre: u.nombre,
+      apellido: u.apellido,
+      email: u.email,
+      nombreUsuario: u.nombreUsuario,
+      pais: u.pais,
+      rol: u.rol,
+      equiposMiembro: u.equipos?.getItems().map((e) => e.nombre) ?? [],
+      equiposCapitan: equiposCapitanItems.map((e) => e.nombre),
+      equiposSinOtrosMiembros,
+      torneosCreados: u.torneosCreados?.getItems().map((t) => t.nombre) ?? [],
+      cantidadInscripciones,
+      tieneInscripciones: cantidadInscripciones > 0,
+    };
+  });
+}
 }
