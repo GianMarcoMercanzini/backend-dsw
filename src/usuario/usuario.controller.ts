@@ -382,9 +382,16 @@ export const update = async (req: Request, res: Response) => {
     const id = parseInt(req.params.id);
     const updateData = req.body.sanitizedInput;
 
-    // Para cambiar la propia contraseña se exige la actual.
-    // Si es editado por un admin no se pide la actual (no la conoce)
+    // La contraseña solo la puede cambiar el propio usuario
+    // Un admin puede editar los demás datos de otro usuario, pero no su contraseña
     const esPropioUsuario = req.session?.usuario?.id === id;
+    if (updateData.contrasenia && !esPropioUsuario) {
+      res.status(403).json({
+        message: 'Solo el propio usuario puede cambiar su contraseña',
+      });
+      return;
+    }
+
     const contraseniaActual =
       typeof req.body.contraseniaActual === 'string' ? req.body.contraseniaActual : undefined;
 
