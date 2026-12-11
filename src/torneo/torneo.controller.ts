@@ -31,6 +31,16 @@ function sanitizeTorneoInput(req: Request, res: Response, next: NextFunction) {
         'region', 'tipoDeTorneo', 'juego', 'plataforma'
     ];
 
+    const cantJugadoresEquipo =
+        req.body.cantJugadoresEquipo === '' || req.body.cantJugadoresEquipo === undefined
+            ? req.body.cantJugadoresEquipo === '' ? null : undefined
+            : Number(req.body.cantJugadoresEquipo);
+
+    const cantEquipos =
+        req.body.cantEquipos === '' || req.body.cantEquipos === undefined
+            ? req.body.cantEquipos === '' ? null : undefined
+            : Number(req.body.cantEquipos);
+
     for (const campo of camposRequeridos) {
         if (req.body.sanitizedInput[campo] === undefined || req.body.sanitizedInput[campo] === null) {
             res.status(400).json({ 
