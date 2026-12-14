@@ -3,8 +3,14 @@ import { UsuarioService } from './usuario.service.js';
 import jwt from 'jsonwebtoken';
 import { SECRET_JWT_KEY } from '../../config.js';
 import { respondError } from '../shared/errors/respondError.js';
+import { validateBody } from '../shared/middleware/valdiate.middleware.js';
+import { usuarioCreateSchema, usuarioUpdateSchema } from '../shared/schemas/usuario.schemas.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
+
+export const validateUsuarioCreate = validateBody(usuarioCreateSchema);
+export const validateUsuarioUpdate = validateBody(usuarioUpdateSchema);
+
 
 // Autenticación
 export const register = async (req: Request, res: Response) => {

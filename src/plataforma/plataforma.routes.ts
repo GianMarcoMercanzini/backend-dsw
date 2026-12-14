@@ -7,12 +7,15 @@ import {
   remove
 } from "./plataforma.controller.js";
 import { requireAuth, requireAdmin } from "../shared/middleware/auth.middleware.js";
+import { validateBody, validateParams } from "../shared/middleware/valdiate.middleware.js";
+import { idParamsSchema } from "../shared/schemas/common.schemas.js";
+import { plataformaCreateSchema, plataformaUpdateSchema } from "../shared/schemas/catalogo.schemas copy.js";
 
 export const plataformaRouter = Router()
 
 // TODAS las rutas requieren ser administrador
-plataformaRouter.get("/", requireAuth, requireAdmin, findAll)
-plataformaRouter.post("/", requireAuth, requireAdmin, add)
-plataformaRouter.get("/:id", requireAuth, requireAdmin, findOne)
-plataformaRouter.put("/:id", requireAuth, requireAdmin, update)
-plataformaRouter.delete("/:id", requireAuth, requireAdmin, remove)
+plataformaRouter.get('/', requireAuth, requireAdmin, findAll);
+plataformaRouter.get('/:id', requireAuth, requireAdmin, validateParams(idParamsSchema), findOne);
+plataformaRouter.post('/', requireAuth, requireAdmin, validateBody(plataformaCreateSchema), add);
+plataformaRouter.put('/:id', requireAuth, requireAdmin, validateParams(idParamsSchema), validateBody(plataformaUpdateSchema), update);
+plataformaRouter.delete('/:id', requireAuth, requireAdmin, validateParams(idParamsSchema), remove);
