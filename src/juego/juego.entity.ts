@@ -19,5 +19,5 @@ export class Juego extends BaseEntity{
   torneos = new Collection<Torneo>(this)
 
   @ManyToMany(()=>Plataforma, (plataforma)=>plataforma.juegos, {cascade:[Cascade.ALL], owner:true})
-  plataformas!:Plataforma[]
+  plataformas = new Collection<Plataforma>(this);
 }

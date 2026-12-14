@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { sanitizeTorneoInput,
+import {
     findAll,
     findOne,
     add,
@@ -15,7 +15,7 @@ torneoRouter.get('/', findAll) // Cualquiera puede ver torneos
 torneoRouter.get('/:id', findOne) // Cualquiera puede ver un torneo
 
 // Rutas de administración - solo admins
-torneoRouter.post('/', requireAuth, requireAdmin, sanitizeTorneoInput, add) // Solo admin puede crear
-torneoRouter.put('/:id', requireAuth, requireAdmin, sanitizeTorneoInput, update) // Solo admin puede actualizar
-torneoRouter.patch('/:id', requireAuth, requireAdmin, sanitizeTorneoInput, update) // Solo admin puede actualizar
+torneoRouter.post('/', requireAuth, requireAdmin, add) // Solo admin puede crear
+torneoRouter.put('/:id', requireAuth, requireAdmin, update) // Solo admin puede actualizar
+torneoRouter.patch('/:id', requireAuth, requireAdmin, update) // Solo admin puede actualizar
 torneoRouter.delete('/:id', requireAuth, requireAdmin, remove) // Solo admin puede eliminar
