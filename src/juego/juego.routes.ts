@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { 
-  sanitizedJuegoInput, 
+import {  
   findAll, 
   findOne, 
   add, 
@@ -23,6 +22,6 @@ juegoRouter.get("/:juegoId/torneos/activos", requireAuth, obtenerTorneosActivosP
 juegoRouter.get("/:juegoId/torneos/finalizados", requireAuth, obtenerTorneosFinalizadosPorJuego);
 
 //solamente administradores pueden crear, modificar o eliminar juegos.
-juegoRouter.post("/", requireAuth, requireAdmin, sanitizedJuegoInput, add);
-juegoRouter.put("/:id", requireAuth, requireAdmin, sanitizedJuegoInput, update);
+juegoRouter.post("/", requireAuth, requireAdmin, add);
+juegoRouter.put("/:id", requireAuth, requireAdmin, update);
 juegoRouter.delete("/:id", requireAuth, requireAdmin, remove);

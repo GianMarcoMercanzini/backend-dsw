@@ -15,10 +15,10 @@ export class Torneo extends BaseEntity {
     descripcionReglas!: string
 
     @Property({nullable: true})
-    cantJugadoresEquipo?: number
+    cantJugadoresEquipo?: number | null
 
     @Property({nullable: true})
-    cantEquipos?: number
+    cantEquipos?: number | null
 
     @Property({nullable: false})
     cantJugadores!: number

@@ -1,73 +1,50 @@
-import { Plataforma } from "./plataforma.entity.js";
-import { Request, Response, NextFunction } from "express";
-import { orm } from "../shared/db/orm.js";
+import type { Request, Response } from 'express';
+import { PlataformaService } from './plataforma.service.js';
+import { respondError } from '../shared/errors/respondError.js';
 
-function sanitizedPlataformaInput(req: Request, res: Response, next: NextFunction) {
-    req.body.sanitizedInput = {
-        nombre: req.body.nombre,
-        descripcion:req.body.descripcion
-    }
+const service = new PlataformaService();
 
-    Object.keys(req.body.sanitizedInput).forEach(key => {
-        if(req.body.sanitizedInput[key] === undefined)
-        delete req.body.sanitizedInput[key]
-    })
-    next()
-}
-
-const em = orm.em
-
-async function findAll(req:Request, res:Response){
+export async function findAll(_req: Request, res: Response) {
   try {
-    const plataformas = await em.find(Plataforma, {})
-    res.status(200).json({message:"Lista de plataformas",data:plataformas})
-  } catch (error:any) {
-    res.status(500).json({message:error.message})
+    const plataformas = await service.findAll();
+    res.status(200).json({ message: 'Lista de plataformas', data: plataformas });
+  } catch (error) {
+    respondError(res, error);
   }
 }
 
-async function add(req:Request, res:Response){
- try {
-    const plataforma = em.create(Plataforma, req.body.sanitizedInput)
-    await em.flush()
-    res.status(201).json({message:"Plataforma creada",data:plataforma})
-  } catch (error:any) {
-    res.status(500).json({message:error.message})
-  }
-}
-
-async function findOne(req:Request, res:Response){
- try {
-    const id = Number.parseInt(req.params.id)
-    const plataforma = await em.findOneOrFail(Plataforma,{id})
-    res.status(200).json({message:"Plataforma encontrada",data:plataforma})
- } catch (error:any) {
-    res.status(500).json({message:error.message})
- }
-}
-
-async function update(req:Request, res:Response){
+export async function findOne(req: Request, res: Response) {
   try {
-    const id = Number.parseInt(req.params.id)
-    const plataformaToUpdate = await em.findOneOrFail(Plataforma, {id})
-    em.assign(plataformaToUpdate, req.body.sanitizedInput)
-    await em.flush()
-    res.status(200).json({message:"Plataforma actualizada", data:plataformaToUpdate})
-  } catch (error:any) {
-    res.status(500).json({message:error.message})
+    const plataforma = await service.findOne(Number(req.params.id));
+    res.status(200).json({ message: 'Plataforma encontrada', data: plataforma });
+  } catch (error) {
+    respondError(res, error);
   }
 }
 
-async function remove(req:Request, res:Response){
+export async function add(req: Request, res: Response) {
   try {
-    const id = Number.parseInt(req.params.id)
-    const plataformaToDelete = em.getReference(Plataforma, id)
-    await em.removeAndFlush(plataformaToDelete)
-    res.status(200).json({message:"Plataforma eliminada"})
-  } catch (error:any) {
-    res.status(500).json({message:error.message})
+    const plataforma = await service.create(req.body);
+    res.status(201).json({ message: 'Plataforma creada', data: plataforma });
+  } catch (error) {
+    respondError(res, error);
   }
 }
 
+export async function update(req: Request, res: Response) {
+  try {
+    const plataforma = await service.update(Number(req.params.id), req.body);
+    res.status(200).json({ message: 'Plataforma actualizada', data: plataforma });
+  } catch (error) {
+    respondError(res, error);
+  }
+}
 
-export {sanitizedPlataformaInput, findAll, add, findOne, update, remove}
+export async function remove(req: Request, res: Response) {
+  try {
+    await service.delete(Number(req.params.id));
+    res.status(200).json({ message: 'Plataforma eliminada' });
+  } catch (error) {
+    respondError(res, error);
+  }
+}

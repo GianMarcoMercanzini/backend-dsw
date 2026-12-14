@@ -9,7 +9,6 @@ import {
   add,
   update,
   remove,
-  sanitizedInscripcionInput
 } from './inscripcion.controller.js';
 import { requireAuth, requireAdmin } from '../shared/middleware/auth.middleware.js';
 
@@ -24,7 +23,7 @@ inscripcionRouter.get('/verificar/:torneoId/usuario/:usuarioId', requireAuth, ve
 // Rutas solo para admin
 inscripcionRouter.get('/', requireAdmin, findAll);
 inscripcionRouter.get('/:id', requireAdmin, findOne);
-inscripcionRouter.post('/', requireAdmin, sanitizedInscripcionInput, add);
-inscripcionRouter.put('/:id', requireAdmin, sanitizedInscripcionInput, update);
-inscripcionRouter.patch('/:id', requireAdmin, sanitizedInscripcionInput, update);
+inscripcionRouter.post('/', requireAdmin, add);
+inscripcionRouter.put('/:id', requireAdmin, update);
+inscripcionRouter.patch('/:id', requireAdmin, update);
 inscripcionRouter.delete('/:id', requireAdmin, remove);

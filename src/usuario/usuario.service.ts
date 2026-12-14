@@ -1,376 +1,220 @@
-import { orm } from '../shared/db/orm.js';
-import { Usuario } from './usuario.entity.js';
-import { Equipo } from '../equipo/equipo.entity.js';
-import { InscripcionIndividual } from '../inscripcion/inscripcionIndividual.entity.js';
-import { InscripcionEquipo } from '../inscripcion/inscripcionEquipo.entity.js';
-import { Torneo } from '../torneo/torneo.entity.js'; 
 import bcrypt from 'bcrypt';
+import { UsuarioRepository } from './usuario.repository.js';
+import { AppError } from '../shared/errors/AppError.js';
+
+interface UsuarioCreateData {
+  nombre: string;
+  apellido: string;
+  email: string;
+  nombreUsuario: string;
+  contrasenia: string;
+  pais: string;
+  rol?: string;
+}
+
+interface UsuarioUpdateData {
+  nombre?: string;
+  apellido?: string;
+  email?: string;
+  nombreUsuario?: string;
+  contrasenia?: string;
+  pais?: string;
+  rol?: string;
+  contraseniaActual?: string;
+}
 
 export class UsuarioService {
-  
-	// Para creación - todos los campos son requeridos
-  static async createUser(userData: {
-    nombre: string;
-    apellido: string;
-    email: string;
-    nombreUsuario: string;
-    contrasenia: string;
-    pais: string;
-    rol?: string;
-  }) {
-    const em = orm.em;
+  private static readonly repository = new UsuarioRepository();
 
-		// Forzar rol 'user' para registros normales
-    const userDataWithRole = {
-      ...userData,
-      rol: 'user'
-    };
-
-    // Verificar si el email ya existe
-    const existingUser = await em.findOne(Usuario, { email: userData.email });
-    if (existingUser) {
-      throw new Error('El email ya está registrado');
-    }
-
-    // Verificar si el nombre de usuario ya existe
-    const existingUsername = await em.findOne(Usuario, { nombreUsuario: userData.nombreUsuario });
-    if (existingUsername) {
-      throw new Error('El nombre de usuario ya está en uso');
-    }
-
-    // Hashear la contraseña
+  static async createUser(userData: UsuarioCreateData) {
+    await this.assertUniqueCredentials(userData.email, userData.nombreUsuario);
     const hashedPassword = await bcrypt.hash(userData.contrasenia, 10);
-
-    // Crear el usuario con la contraseña hasheada
-    const usuario = em.create(Usuario, {
-      ...userDataWithRole,
-      contrasenia: hashedPassword // Guardar la contraseña hasheada
+    const usuario = await this.repository.create({
+      ...userData,
+      rol: 'user',
+      contrasenia: hashedPassword,
     });
-    
-    await em.persistAndFlush(usuario);
-    
-    // Excluir contraseña en la respuesta
-    const { contrasenia: _, ...usuarioPublico } = usuario;
+
+    const { contrasenia: _password, ...usuarioPublico } = usuario;
     return usuarioPublico;
   }
 
+  static async updateUser(
+    id: number,
+    updateData: UsuarioUpdateData,
+    actor: { actorId: number; actorRol: string },
+  ) {
+    const usuario = await this.repository.findById(id);
+    if (!usuario) throw new AppError('Usuario no encontrado', 404);
 
-	// Para actualización - campos parciales
-  static async updateUser(id: number, updateData: {
-    nombre?: string;
-    apellido?: string;
-    email?: string;
-    nombreUsuario?: string;
-    contrasenia?: string;
-    pais?: string;
-    rol?: string;
-  }, opciones:{
-    exigirContraseniaActual?: boolean;
-    contraseniaActual?: string;
-  }={}) {
-    const em = orm.em;
-    
-		// Busca el usuario a modificar
-    const usuario = await em.findOne(Usuario, { id });
-    if (!usuario) {
-      throw new Error('Usuario no encontrado');
+    // Reglas de autorización del perfil: el rol solo lo modifica un admin y la
+    // contraseña solo la modifica el propio usuario autenticado.
+    const esPropioUsuario = actor.actorId === id;
+    const { contraseniaActual, ...datosUsuario } = updateData;
+
+    if (datosUsuario.rol !== undefined && actor.actorRol !== 'admin') {
+      // Mantiene el comportamiento previo: ignorar el rol que intente enviar un usuario común.
+      delete datosUsuario.rol;
+    }
+    if (datosUsuario.contrasenia && !esPropioUsuario) {
+      throw new AppError('Solo el propio usuario puede cambiar su contraseña', 403);
     }
 
-
-    //Exige la contra actual para cambiarla
-    if (updateData.contrasenia && opciones.exigirContraseniaActual){
-      if(!opciones.contraseniaActual){
-        throw new Error('Debés ingresar tu contraseña actual para cambiarla');
+    if (datosUsuario.contrasenia && esPropioUsuario) {
+      if (!contraseniaActual) {
+        throw new AppError('Debés ingresar tu contraseña actual para cambiarla', 400);
       }
-      const coincide = await bcrypt.compare(opciones.contraseniaActual, usuario.contrasenia);
-      if (!coincide){
-        throw new Error('La contraseña actual es incorrecta');
-      }
+      const coincide = await bcrypt.compare(contraseniaActual, usuario.contrasenia);
+      if (!coincide) throw new AppError('La contraseña actual es incorrecta', 400);
     }
 
-		// Verificar si el nuevo email ya existe (excluyendo el usuario actual)
-    if (updateData.email) {
-      const existingEmail = await em.findOne(Usuario, { 
-        email: updateData.email,
-        id: { $ne: id }
-      });
-      if (existingEmail) {
-        throw new Error('El email ya está registrado');
-      }
+    if (datosUsuario.email) {
+      const existingEmail = await this.repository.findByEmailExcludingId(datosUsuario.email, id);
+      if (existingEmail) throw new Error('El email ya está registrado');
     }
 
-    // Verificar si el nuevo nombre de usuario ya existe (excluyendo el usuario actual)
-    if (updateData.nombreUsuario) {
-      const existingUsername = await em.findOne(Usuario, { 
-        nombreUsuario: updateData.nombreUsuario,
-        id: { $ne: id }
-      });
-      if (existingUsername) {
-        throw new Error('El nombre de usuario ya está en uso');
-      }
+    if (datosUsuario.nombreUsuario) {
+      const existingUsername = await this.repository.findByUsernameExcludingId(datosUsuario.nombreUsuario, id);
+      if (existingUsername) throw new Error('El nombre de usuario ya está en uso');
     }
 
-    // Si se proporciona nueva contraseña, hashearla
-    if (updateData.contrasenia) {
-      updateData.contrasenia = await bcrypt.hash(updateData.contrasenia, 10);
+    if (datosUsuario.contrasenia) {
+      datosUsuario.contrasenia = await bcrypt.hash(datosUsuario.contrasenia, 10);
     }
 
-    // Actualizar solo los campos proporcionados
-    em.assign(usuario, updateData);
-    await em.flush();
-    
-    // Excluir contraseña en la respuesta
-    const { contrasenia: _, ...usuarioPublico } = usuario;
+    const usuarioActualizado = await this.repository.update(id, datosUsuario);
+    if (!usuarioActualizado) throw new AppError('Usuario no encontrado', 404);
+    const { contrasenia: _password, ...usuarioPublico } = usuarioActualizado;
     return usuarioPublico;
   }
 
-	// Ingreso de usuario
   static async login(identifier: string, contrasenia: string) {
-    const em = orm.em;
-    
-    // Buscar usuario por email o por nombre de usuario
-    const usuario = await em.findOne(Usuario, {
-        $or: [
-            { email: identifier },
-            { nombreUsuario: identifier }
-        ]
-    });
-    
-    if (!usuario) {
-        throw new Error('Usuario no encontrado');
-    }
-    
-    // Verificar contraseña
-    const isPasswordValid = await bcrypt.compare(contrasenia, usuario.contrasenia);
-    if (!isPasswordValid) {
-        throw new Error('Contraseña incorrecta');
-    }
+    const usuario = await this.repository.findByIdentifier(identifier);
+    if (!usuario) throw new Error('Usuario no encontrado');
 
-		const { contrasenia: _, ...usuarioPublico } = usuario; //Excluye la contraseña, es decir, no la devuelve
-    
+    const passwordValida = await bcrypt.compare(contrasenia, usuario.contrasenia);
+    if (!passwordValida) throw new Error('Contraseña incorrecta');
+
+    const { contrasenia: _password, ...usuarioPublico } = usuario;
     return usuarioPublico;
-	}
+  }
 
-  // Buscar usuario por ID
   static async findOne(id: number) {
-    const em = orm.em;
-    const usuario = await em.findOne(Usuario, { id });
-    
-    if (usuario) {
-      const { contrasenia: _, ...usuarioPublico } = usuario;
-      return usuarioPublico;
-    }
-    return null;
+    const usuario = await this.repository.findById(id);
+    if (!usuario) return null;
+    const { contrasenia: _password, ...usuarioPublico } = usuario;
+    return usuarioPublico;
   }
 
-  // Listar todos los usuarios
   static async findAll() {
-    const em = orm.em;
-    const usuarios = await em.find(Usuario, {});
-    
-    // Excluir contraseñas de todos los usuarios
-    return usuarios.map(usuario => {
-      const { contrasenia, ...usuarioPublico } = usuario;
-      return usuarioPublico;
-    });
+    const usuarios = await this.repository.findAll();
+    return usuarios.map(({ contrasenia: _password, ...usuarioPublico }) => usuarioPublico);
   }
 
-  // Eliminar usuario
-  static async deleteUser(id: number) {
-    const em = orm.em.fork();
-
-    const usuario = await em.findOne(
-      Usuario,
-      { id },
-      { populate: ['equipos'] }
-    );
-    if (!usuario) {
-      throw new Error('Usuario no encontrado');
+  static async deleteUser(id: number, actorId?: number) {
+    if (actorId !== undefined && actorId === id) {
+      throw new AppError('No puedes eliminarte a ti mismo', 400);
     }
+    return this.repository.transaction(async (repository) => {
+      const usuario = await repository.findByIdWithTeams(id);
+      if (!usuario) throw new AppError('Usuario no encontrado', 404);
 
-    // Verificar que no sea el último admin (seguridad)
-    if (usuario.rol === 'admin') {
-      const adminCount = await em.count(Usuario, { rol: 'admin' });
-      if (adminCount <= 1) {
-        throw new Error('No se puede eliminar el único administrador del sistema');
-      }
-    }
-
-    // Buscar equipos donde este usuario es capitán
-    const equiposCapitan = await em.find(
-      Equipo,
-      { capitan: usuario },
-      { populate: ['jugadores', 'capitan'] }
-    );
-
-    const reasignaciones: string[] = [];
-    const equiposEliminados: string[] = [];
-
-    for (const equipo of equiposCapitan) {
-      await equipo.jugadores.init();
-
-      // Si el usuario eliminado también figuraba en jugadores, lo quitamos
-      equipo.jugadores.remove(usuario);
-
-      const otrosMiembros = equipo.jugadores
-        .getItems()
-        .filter((j) => j.id !== usuario.id);
-
-      if (otrosMiembros.length > 0) {
-        const siguienteCapitan = otrosMiembros[0];
-        equipo.capitan = siguienteCapitan;
-        equipo.jugadores.remove(siguienteCapitan);
-
-        const nombreNuevoCapitan =
-          siguienteCapitan.nombreUsuario ?? siguienteCapitan.nombre;
-
-        reasignaciones.push(
-          `el capitán del equipo ${equipo.nombre} ahora es ${nombreNuevoCapitan}`
-        );
-      } else {
-        // Es el último miembro del equipo: se elimina el equipo
-        const { InscripcionEquipo } = await import(
-          '../inscripcion/inscripcionEquipo.entity.js'
-        );
-        const inscripciones = await em.count(InscripcionEquipo, { equipo: equipo.id });
-        if (inscripciones > 0) {
-          throw new Error(
-            `No se puede eliminar el usuario porque es el único integrante del equipo "${equipo.nombre}" y el equipo está inscrito en un torneo`
-          );
+      if (usuario.rol === 'admin') {
+        const adminCount = await repository.countAdmins();
+        if (adminCount <= 1) {
+          throw new AppError('No se puede eliminar el único administrador del sistema', 409);
         }
-
-        em.remove(equipo);
-        equiposEliminados.push(equipo.nombre);
       }
-    }
 
-    // También quitarlo de cualquier otro equipo donde sea miembro normal
-    const equiposMiembro = await em.find(
-      Equipo,
-      { jugadores: usuario },
-      { populate: ['jugadores'] }
-    );
-    for (const eq of equiposMiembro) {
-      eq.jugadores.remove(usuario);
-    }
+      const equiposCapitan = await repository.findTeamsByCaptain(usuario.id);
+      const reasignaciones: string[] = [];
+      const equiposEliminados: string[] = [];
 
-    // Eliminar inscripciones individuales del usuario para evitar error de FK
-    await em.nativeDelete(InscripcionIndividual, { usuario: usuario.id });
+      for (const equipo of equiposCapitan) {
+        equipo.jugadores.remove(usuario);
+        const otrosMiembros = equipo.jugadores.getItems().filter((jugador) => jugador.id !== usuario.id);
 
-    em.remove(usuario);
-    await em.flush();
+        if (otrosMiembros.length > 0) {
+          const siguienteCapitan = otrosMiembros[0];
+          equipo.capitan = siguienteCapitan;
+          equipo.jugadores.remove(siguienteCapitan);
+          const nuevoCapitan = siguienteCapitan.nombreUsuario ?? siguienteCapitan.nombre;
+          reasignaciones.push(`el capitán del equipo ${equipo.nombre} ahora es ${nuevoCapitan}`);
+        } else {
+          const cantidadInscripciones = await repository.countTeamRegistrations(equipo.id);
+          if (cantidadInscripciones > 0) {
+            throw new AppError(
+              `No se puede eliminar el usuario porque es el único integrante del equipo "${equipo.nombre}" y el equipo está inscrito en un torneo`,
+              409,
+            );
+          }
+          repository.removeTeam(equipo);
+          equiposEliminados.push(equipo.nombre);
+        }
+      }
 
-    const partes: string[] = [];
-    if (reasignaciones.length > 0) {
-      partes.push(reasignaciones.join(' y '));
-    }
-    if (equiposEliminados.length > 0) {
-      partes.push(`Equipo/s ${equiposEliminados.join(', ')} eliminado con éxito`);
-    }
+      const equiposMiembro = await repository.findTeamsByMember(usuario.id);
+      for (const equipo of equiposMiembro) equipo.jugadores.remove(usuario);
 
-    const mensaje =
-      partes.length > 0
+      repository.removeUser(usuario);
+      await repository.flush();
+
+      const partes: string[] = [];
+      if (reasignaciones.length > 0) partes.push(reasignaciones.join(' y '));
+      if (equiposEliminados.length > 0) {
+        partes.push(`Equipo/s ${equiposEliminados.join(', ')} eliminado con éxito`);
+      }
+      const mensaje = partes.length > 0
         ? `Usuario ${usuario.nombreUsuario} eliminado con éxito. ${partes.join('. ')}`
         : `Usuario ${usuario.nombreUsuario} eliminado con éxito.`;
 
-    return { message: mensaje };
+      return { message: mensaje };
+    });
   }
 
-  // Crear administrador (solo uso interno o por otro admin)
-  static async createAdmin(adminData: {
-    nombre: string;
-    apellido: string;
-    email: string;
-    nombreUsuario: string;
-    contrasenia: string;
-    pais: string;
-  }) {
-    const em = orm.em;
-
-    // Verificar si el email ya existe
-    const existingUser = await em.findOne(Usuario, { email: adminData.email });
-    if (existingUser) {
-      throw new Error('El email ya está registrado');
-    }
-
-    // Verificar si el nombre de usuario ya existe
-    const existingUsername = await em.findOne(Usuario, { nombreUsuario: adminData.nombreUsuario });
-    if (existingUsername) {
-      throw new Error('El nombre de usuario ya está en uso');
-    }
-
-    // Hashear la contraseña
+  static async createAdmin(adminData: UsuarioCreateData) {
+    await this.assertUniqueCredentials(adminData.email, adminData.nombreUsuario);
     const hashedPassword = await bcrypt.hash(adminData.contrasenia, 10);
-
-    // Crear el usuario con rol 'admin'
-    const admin = em.create(Usuario, {
+    const admin = await this.repository.create({
       ...adminData,
       contrasenia: hashedPassword,
-      rol: 'admin' // Rol específico para admin
+      rol: 'admin',
     });
-    
-    await em.persistAndFlush(admin);
-    
-    // Excluir contraseña en la respuesta
-    const { contrasenia: _, ...adminPublico } = admin;
+
+    const { contrasenia: _password, ...adminPublico } = admin;
     return adminPublico;
   }
 
-  static async obtenerUsuariosSinEquipo() {
-    const em = orm.em.fork();
-
-    const qb = em.createQueryBuilder(Usuario, 'u');
-    qb.select(['u.id', 'u.nombre'])
-      .leftJoin('u.equipos', 'e')
-      .where('e.id is null');
-
-    return await qb.getResultList();
+  static obtenerUsuariosSinEquipo() {
+    return this.repository.findUsersWithoutTeam();
   }
 
-   // Lista detallada de usuarios (solo admin)
-static async getUsuariosAdmin() {
-  const em = orm.em.fork();
+  static async getUsuariosAdmin() {
+    const usuarios = await this.repository.findForAdmin();
+    return usuarios.map((usuario) => {
+      const equiposCapitanItems = usuario.equiposCapitan?.getItems() ?? [];
+      const equiposSinOtrosMiembros = equiposCapitanItems
+        .filter((equipo) => equipo.jugadores.getItems().every((jugador) => jugador.id === usuario.id))
+        .map((equipo) => equipo.nombre);
 
-  const usuarios = await em.find(
-    Usuario,
-    {},
-    {
-      populate: [
-        'equipos',
-        'equiposCapitan',
-        'equiposCapitan.jugadores',
-        'torneosCreados',
-        'inscripciones',
-      ],
-      orderBy: { nombre: 'ASC' },
-    }
-  );
+      return {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        apellido: usuario.apellido,
+        email: usuario.email,
+        nombreUsuario: usuario.nombreUsuario,
+        pais: usuario.pais,
+        rol: usuario.rol,
+        equiposMiembro: usuario.equipos?.getItems().map((equipo) => equipo.nombre) ?? [],
+        equiposCapitan: equiposCapitanItems.map((equipo) => equipo.nombre),
+        equiposSinOtrosMiembros,
+        torneosCreados: usuario.torneosCreados?.getItems().map((torneo) => torneo.nombre) ?? [],
+      };
+    });
+  }
 
-  return usuarios.map((u) => {
-    const equiposCapitanItems = u.equiposCapitan?.getItems() ?? [];
-    const equiposSinOtrosMiembros = equiposCapitanItems
-      .filter((e) =>
-        e.jugadores.getItems().every((j) => j.id === u.id)
-      )
-      .map((e) => e.nombre);
-
-    const cantidadInscripciones = u.inscripciones?.getItems().length ?? 0;
-
-    return {
-      id: u.id,
-      nombre: u.nombre,
-      apellido: u.apellido,
-      email: u.email,
-      nombreUsuario: u.nombreUsuario,
-      pais: u.pais,
-      rol: u.rol,
-      equiposMiembro: u.equipos?.getItems().map((e) => e.nombre) ?? [],
-      equiposCapitan: equiposCapitanItems.map((e) => e.nombre),
-      equiposSinOtrosMiembros,
-      torneosCreados: u.torneosCreados?.getItems().map((t) => t.nombre) ?? [],
-      cantidadInscripciones,
-      tieneInscripciones: cantidadInscripciones > 0,
-    };
-  });
-}
+  private static async assertUniqueCredentials(email: string, nombreUsuario: string): Promise<void> {
+    if (await this.repository.findByEmail(email)) throw new Error('El email ya está registrado');
+    if (await this.repository.findByUsername(nombreUsuario)) throw new Error('El nombre de usuario ya está en uso');
+  }
 }

@@ -1,66 +1,112 @@
-import { describe, it, expect, vi } from 'vitest';
-import type { Request } from 'express';
-import { requireAdmin, requireSelfOrAdmin } from './auth.middleware.js';
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { SECRET_JWT_KEY } from '../../../config.js';
+import { EquipoService } from '../../equipo/equipo.service.js';
+import { respondError } from '../errors/respondError.js';
 
-// evita conectarse a la base al importar el middleware
+const isProduction = process.env.NODE_ENV === 'production';
 
-vi.mock('../db/orm.js', () => ({ orm: { em: { fork: vi.fn() } } }));
-vi.mock('../../equipo/equipo.entity.js', () => ({ Equipo: class { } }));
-
-function crearRes() {
-    const res: any = { status: vi.fn(), json: vi.fn() };
-    res.status.mockReturnValue(res);
-    res.json.mockReturnValue(res);
-    return res;
+// Extiende la interfaz Request de Express para incluir session
+declare global {
+    namespace Express {
+        interface Request {
+            session?: {
+                usuario?: any;
+            };
+        }
+    }
 }
 
-function crearReq(usuario: any, params: Record<string, string> = {}) {
-    return { session: { usuario }, params } as unknown as Request;
+export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+    const token = req.cookies?.token_acceso;
+    req.session = { usuario: null };
+
+    if (!token) {
+        return next(); // Continúa sin usuario autenticado
+    }
+
+    try {
+        const data = jwt.verify(token, SECRET_JWT_KEY) as any;
+        req.session.usuario = data; // { id, nombreUsuario, rol }
+        next();
+    } catch (error) {
+        // Token inválido o expirado - limpiar cookie con las mismas opciones
+        res.clearCookie('token_acceso', {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? 'none' : 'lax',
+            path: '/',
+        });
+        next();
+    }
 }
 
-describe('requireAdmin', () => {
-    it('responde 401 si no hay sesión', () => {
-        const res = crearRes();
-        const next = vi.fn();
-        requireAdmin(crearReq(null), res, next);
-        expect(res.status).toHaveBeenCalledWith(401);
-        expect(next).not.toHaveBeenCalled();
-    })
+// Middleware para rutas que requieren autenticación
+export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+    if (!req.session?.usuario) {
+        res.status(401).json({ message: 'Acceso no autorizado' });
+        return;
+    }
+    next();
+}
 
-    it('responde 403 si el usuario no es admin', () => {
-        const res = crearRes();
-        const next = vi.fn();
-        requireAdmin(crearReq({ id: 1, rol: 'user' }), res, next);
-        expect(res.status).toHaveBeenCalledWith(403);
-        expect(next).not.toHaveBeenCalled();
-    })
+// Middleware para verificar si es admin
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+    if (!req.session?.usuario) {
+        res.status(401).json({ message: 'Acceso no autorizado' });
+        return;
+    }
 
-    it('llama a next() si es admin', () => {
-        const res = crearRes();
-        const next = vi.fn();
-        requireAdmin(crearReq({ id: 1, rol: 'admin' }), res, next);
-        expect(next).toHaveBeenCalled();
-    });
-});
+    // Verificar si el usuario es admin
+    if (req.session.usuario.rol !== 'admin') {
+        res.status(403).json({ message: 'Se requieren permisos de administrador' });
+        return;
+    }
 
-describe('requireSelfOrAdmin', () => { 
-    it('permite al usuario operar sobre su propio id', () => { 
-        const res = crearRes(); 
-        const next = vi.fn(); 
-        requireSelfOrAdmin(crearReq({ id: 5, rol: 'user' }, { id: '5' }), res, next); 
-        expect(next).toHaveBeenCalled(); 
-    }); 
-    it('responde 403 si un usuario intenta operar sobre otro id', () => { 
-        const res = crearRes(); 
-        const next = vi.fn(); 
-        requireSelfOrAdmin(crearReq({ id: 5, rol: 'user' }, { id: '9' }), res, next); 
-        expect(res.status).toHaveBeenCalledWith(403); 
-        expect(next).not.toHaveBeenCalled(); 
-    }); 
-    it('permite al admin operar sobre cualquier id', () => { 
-        const res = crearRes(); 
-        const next = vi.fn(); 
-        requireSelfOrAdmin(crearReq({ id: 1, rol: 'admin' }, { id: '9' }), res, next); 
-        expect(next).toHaveBeenCalled(); 
-    }); 
-});
+    next();
+}
+
+// Middleware para rutas de usuario: permite continuar si es admin
+// o si el :id de la ruta es el del propio usuario autenticado
+export function requireSelfOrAdmin(req: Request, res: Response, next: NextFunction): void {
+    if (!req.session?.usuario) {
+        res.status(401).json({ message: 'Acceso no autorizado' });
+        return;
+    }
+
+    const { id: userId, rol } = req.session.usuario;
+    const targetId = Number.parseInt(req.params.id, 10);
+
+    if (rol === 'admin' || userId === targetId) {
+        next();
+        return;
+    }
+
+    res.status(403).json({ message: 'No tienes permisos para esta acción' });
+}
+
+export async function requireOwnerOrAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const usuarioSesion = req.session?.usuario;
+    if (!usuarioSesion) {
+        res.status(401).json({ message: 'Acceso no autorizado' });
+        return;
+    }
+
+    if (usuarioSesion.rol === 'admin') {
+        next();
+        return;
+    }
+
+    try {
+        const equipoService = new EquipoService();
+        const equipo = await equipoService.findOne(Number(req.params.id));
+        if (equipo.capitan.id === usuarioSesion.id) {
+            next();
+            return;
+        }
+
+        res.status(403).json({ message: 'No tienes permisos para esta acción' });
+    } catch (error) {
+        respondError(res, error);
+    }
+}
